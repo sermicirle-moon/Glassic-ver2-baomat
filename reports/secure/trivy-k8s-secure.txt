@@ -1,0 +1,206 @@
+
+Report Summary
+
+┌────────────────────┬────────────┬───────────────────┐
+│       Target       │    Type    │ Misconfigurations │
+├────────────────────┼────────────┼───────────────────┤
+│ client-depl.yaml   │ kubernetes │         2         │
+├────────────────────┼────────────┼───────────────────┤
+│ ingress-srv.yaml   │ kubernetes │         0         │
+├────────────────────┼────────────┼───────────────────┤
+│ namespace.yaml     │ kubernetes │         0         │
+├────────────────────┼────────────┼───────────────────┤
+│ postgres-depl.yaml │ kubernetes │         2         │
+├────────────────────┼────────────┼───────────────────┤
+│ server-depl.yaml   │ kubernetes │         4         │
+└────────────────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+client-depl.yaml (kubernetes)
+=============================
+Tests: 99 (SUCCESSES: 97, FAILURES: 2)
+Failures: 2 (UNKNOWN: 0, LOW: 2, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+KSV-0020 (LOW): Container 'client' of Deployment 'client-depl' should set 'securityContext.runAsUser' > 10000
+════════════════════════════════════════
+Force the container to run with user ID > 10000 to avoid conflicts with the host’s user table.
+
+See https://avd.aquasec.com/misconfig/ksv-0020
+────────────────────────────────────────
+ client-depl.yaml:25-58
+────────────────────────────────────────
+  25 ┌         - name: client
+  26 │           image: baomat-client:secure
+  27 │           imagePullPolicy: IfNotPresent
+  28 │           ports:
+  29 │             - containerPort: 3000
+  30 │           securityContext:
+  31 │             allowPrivilegeEscalation: false
+  32 │             readOnlyRootFilesystem: true
+  33 └             capabilities:
+  ..   
+────────────────────────────────────────
+
+
+KSV-0021 (LOW): Container 'client' of Deployment 'client-depl' should set 'securityContext.runAsGroup' > 10000
+════════════════════════════════════════
+Force the container to run with group ID > 10000 to avoid conflicts with the host’s user table.
+
+See https://avd.aquasec.com/misconfig/ksv-0021
+────────────────────────────────────────
+ client-depl.yaml:25-58
+────────────────────────────────────────
+  25 ┌         - name: client
+  26 │           image: baomat-client:secure
+  27 │           imagePullPolicy: IfNotPresent
+  28 │           ports:
+  29 │             - containerPort: 3000
+  30 │           securityContext:
+  31 │             allowPrivilegeEscalation: false
+  32 │             readOnlyRootFilesystem: true
+  33 └             capabilities:
+  ..   
+────────────────────────────────────────
+
+
+
+postgres-depl.yaml (kubernetes)
+===============================
+Tests: 99 (SUCCESSES: 97, FAILURES: 2)
+Failures: 2 (UNKNOWN: 0, LOW: 2, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+KSV-0020 (LOW): Container 'postgres' of Deployment 'postgres-depl' should set 'securityContext.runAsUser' > 10000
+════════════════════════════════════════
+Force the container to run with user ID > 10000 to avoid conflicts with the host’s user table.
+
+See https://avd.aquasec.com/misconfig/ksv-0020
+────────────────────────────────────────
+ postgres-depl.yaml:25-65
+────────────────────────────────────────
+  25 ┌         - name: postgres
+  26 │           image: postgres:16-alpine
+  27 │           ports:
+  28 │             - containerPort: 5432
+  29 │           securityContext:
+  30 │             allowPrivilegeEscalation: false
+  31 │             readOnlyRootFilesystem: true
+  32 │             capabilities:
+  33 └               drop: ["ALL"]
+  ..   
+────────────────────────────────────────
+
+
+KSV-0021 (LOW): Container 'postgres' of Deployment 'postgres-depl' should set 'securityContext.runAsGroup' > 10000
+════════════════════════════════════════
+Force the container to run with group ID > 10000 to avoid conflicts with the host’s user table.
+
+See https://avd.aquasec.com/misconfig/ksv-0021
+────────────────────────────────────────
+ postgres-depl.yaml:25-65
+────────────────────────────────────────
+  25 ┌         - name: postgres
+  26 │           image: postgres:16-alpine
+  27 │           ports:
+  28 │             - containerPort: 5432
+  29 │           securityContext:
+  30 │             allowPrivilegeEscalation: false
+  31 │             readOnlyRootFilesystem: true
+  32 │             capabilities:
+  33 └               drop: ["ALL"]
+  ..   
+────────────────────────────────────────
+
+
+
+server-depl.yaml (kubernetes)
+=============================
+Tests: 101 (SUCCESSES: 97, FAILURES: 4)
+Failures: 4 (UNKNOWN: 0, LOW: 4, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+KSV-0020 (LOW): Container 'run-migration' of Deployment 'server-depl' should set 'securityContext.runAsUser' > 10000
+════════════════════════════════════════
+Force the container to run with user ID > 10000 to avoid conflicts with the host’s user table.
+
+See https://avd.aquasec.com/misconfig/ksv-0020
+────────────────────────────────────────
+ server-depl.yaml:25-51
+────────────────────────────────────────
+  25 ┌         - name: run-migration
+  26 │           image: baomat-server:secure
+  27 │           imagePullPolicy: IfNotPresent
+  28 │           command: ["sh", "-c", "until npx prisma migrate deploy; do echo 'Waiting for Postgres...'; sleep 2; done"]
+  29 │           securityContext:
+  30 │             allowPrivilegeEscalation: false
+  31 │             readOnlyRootFilesystem: true
+  32 │             capabilities:
+  33 └               drop: ["ALL"]
+  ..   
+────────────────────────────────────────
+
+
+KSV-0020 (LOW): Container 'server' of Deployment 'server-depl' should set 'securityContext.runAsUser' > 10000
+════════════════════════════════════════
+Force the container to run with user ID > 10000 to avoid conflicts with the host’s user table.
+
+See https://avd.aquasec.com/misconfig/ksv-0020
+────────────────────────────────────────
+ server-depl.yaml:53-98
+────────────────────────────────────────
+  53 ┌         - name: server
+  54 │           image: baomat-server:secure
+  55 │           imagePullPolicy: IfNotPresent
+  56 │           ports:
+  57 │             - containerPort: 3000
+  58 │           securityContext:
+  59 │             allowPrivilegeEscalation: false
+  60 │             readOnlyRootFilesystem: true
+  61 └             capabilities:
+  ..   
+────────────────────────────────────────
+
+
+KSV-0021 (LOW): Container 'run-migration' of Deployment 'server-depl' should set 'securityContext.runAsGroup' > 10000
+════════════════════════════════════════
+Force the container to run with group ID > 10000 to avoid conflicts with the host’s user table.
+
+See https://avd.aquasec.com/misconfig/ksv-0021
+────────────────────────────────────────
+ server-depl.yaml:25-51
+────────────────────────────────────────
+  25 ┌         - name: run-migration
+  26 │           image: baomat-server:secure
+  27 │           imagePullPolicy: IfNotPresent
+  28 │           command: ["sh", "-c", "until npx prisma migrate deploy; do echo 'Waiting for Postgres...'; sleep 2; done"]
+  29 │           securityContext:
+  30 │             allowPrivilegeEscalation: false
+  31 │             readOnlyRootFilesystem: true
+  32 │             capabilities:
+  33 └               drop: ["ALL"]
+  ..   
+────────────────────────────────────────
+
+
+KSV-0021 (LOW): Container 'server' of Deployment 'server-depl' should set 'securityContext.runAsGroup' > 10000
+════════════════════════════════════════
+Force the container to run with group ID > 10000 to avoid conflicts with the host’s user table.
+
+See https://avd.aquasec.com/misconfig/ksv-0021
+────────────────────────────────────────
+ server-depl.yaml:53-98
+────────────────────────────────────────
+  53 ┌         - name: server
+  54 │           image: baomat-server:secure
+  55 │           imagePullPolicy: IfNotPresent
+  56 │           ports:
+  57 │             - containerPort: 3000
+  58 │           securityContext:
+  59 │             allowPrivilegeEscalation: false
+  60 │             readOnlyRootFilesystem: true
+  61 └             capabilities:
+  ..   
+────────────────────────────────────────
+
+

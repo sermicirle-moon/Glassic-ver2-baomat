@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-depl
+  namespace: glassic-vuln
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            # Lỗi: Hardcode thông tin đăng nhập DB dạng plaintext ngay trong Deployment YAML
+            - name: POSTGRES_USER
+              value: "glassic"
+            - name: POSTGRES_PASSWORD
+              value: "demo_db_password_2026"
+            - name: POSTGRES_DB
+              value: "glassic_db"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-srv
+  namespace: glassic-vuln
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      protocol: TCP
+      port: 5432
+      targetPort: 5432

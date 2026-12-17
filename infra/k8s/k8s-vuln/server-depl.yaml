@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server-depl
+  namespace: glassic-vuln
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: server
+  template:
+    metadata:
+      labels:
+        app: server
+    spec:
+      initContainers:
+        - name: run-migration
+          image: baomat-server:vuln
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until npx prisma migrate deploy; do echo 'Waiting for Postgres...'; sleep 2; done"]
+          env:
+            - name: DATABASE_URL
+              value: "postgresql://glassic:demo_db_password_2026@postgres-srv:5432/glassic_db?schema=public"
+      containers:
+        - name: server
+          image: baomat-server:vuln
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          # Lỗi 1: Không có securityContext -> chạy bằng root, rootfs ghi được, không drop capabilities
+          # Lỗi 2: Không có resources.limits
+          # Lỗi 3: Hardcode JWT_KEY và DATABASE_URL dạng plaintext trong env
+          env:
+            - name: DATABASE_URL
+              value: "postgresql://glassic:demo_db_password_2026@postgres-srv:5432/glassic_db?schema=public"
+            - name: JWT_KEY
+              value: "glassic_secret_123"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: server-srv
+  namespace: glassic-vuln
+spec:
+  selector:
+    app: server
+  ports:
+    - name: server
+      protocol: TCP
+      port: 3000
+      targetPort: 3000

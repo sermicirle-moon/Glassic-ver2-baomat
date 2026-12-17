@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server-depl
+  namespace: glassic-secure
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: server
+  template:
+    metadata:
+      labels:
+        app: server
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: run-migration
+          image: baomat-server:secure
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until npx prisma migrate deploy; do echo 'Waiting for Postgres...'; sleep 2; done"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: DATABASE_URL
+            - name: HOME
+              value: /tmp
+          volumeMounts:
+            - name: tmp-vol
+              mountPath: /tmp
+      containers:
+        - name: server
+          image: baomat-server:secure
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /api/users/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/users/health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          env:
+            # Không có JWT_KEY trong env -> đọc trực tiếp từ file mount chỉ đọc /run/secrets/jwt/JWT_KEY
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: DATABASE_URL
+            - name: JWT_KEY_FILE
+              value: /run/secrets/jwt/JWT_KEY
+            - name: HOME
+              value: /tmp
+          volumeMounts:
+            - name: jwt-secret-vol
+              mountPath: /run/secrets/jwt
+              readOnly: true
+            - name: tmp-vol
+              mountPath: /tmp
+      volumes:
+        - name: jwt-secret-vol
+          secret:
+            secretName: jwt-secret
+            defaultMode: 0400
+        - name: tmp-vol
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: server-srv
+  namespace: glassic-secure
+spec:
+  selector:
+    app: server
+  ports:
+    - name: server
+      protocol: TCP
+      port: 3000
+      targetPort: 3000

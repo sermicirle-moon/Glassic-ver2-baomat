@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+
+# Bo qua tat ca file Markdown (neu sau nay muon push README.md thi bo dau # o dong duoi)
+*.md
+# !README.md
+
+# Bo qua file phu de, am thanh long tieng va video
+*.srt
+*.m4a
+*.mp3
+*.wav
+*.mp4
